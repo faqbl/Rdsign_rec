@@ -1,0 +1,13 @@
+{
+  "version_id": "v3-yolo-onnx-fp16",
+  "display_name": "FP16 ONNX (yolo_best v3) + rec-v3",
+  "family": "quantized_fp16",
+  "round": 3,
+  "backend": "onnxruntime",
+  "yolo_model_path": "runs/optimized/v3-yolo-onnx-fp16/v3-yolo-onnx-fp16.onnx",
+  "ppocr_rec_model_name": "PP-OCRv5_mobile_rec",
+  "ppocr_rec_model_dir": "runs/final_v3/ppocr_rec_infer",
+  "size_mb": 5.2,
+  "sparsity_pct": 0.0,
+  "notes": "Exported from v3 yolo_best.pt (half=True, imgsz=640)"
+}

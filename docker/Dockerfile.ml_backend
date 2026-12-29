@@ -1,0 +1,35 @@
+FROM python:3.11-slim
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PIP_NO_CACHE_DIR=1 \
+    PYTHONPATH=/workspace
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    libgl1 \
+    libglib2.0-0 \
+    libgomp1 \
+    libsm6 \
+    libxext6 \
+    libxrender1 \
+    git \
+    curl \
+    && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /workspace
+
+COPY labelstudio/ml_backend/requirements.txt /tmp/requirements.txt
+# CPU-friendly defaults for Docker out of the box. Install CUDA wheels if enabling GPU.
+RUN pip install --upgrade pip && \
+    pip install --index-url https://download.pytorch.org/whl/cpu torch torchvision && \
+    pip install -r /tmp/requirements.txt
+
+COPY src /workspace/src
+COPY configs /workspace/configs
+COPY labelstudio /workspace/labelstudio
+
+WORKDIR /workspace/labelstudio/ml_backend
+
+EXPOSE 9090
+
+CMD ["gunicorn", "--preload", "--bind", ":9090", "--workers", "1", "--threads", "4", "--timeout", "180", "_wsgi:app"]

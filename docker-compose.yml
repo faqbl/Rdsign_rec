@@ -1,0 +1,145 @@
+services:
+  label-studio:
+    image: heartexlabs/label-studio:latest
+    container_name: scenetext-label-studio
+    restart: unless-stopped
+    ports:
+      - "${LABEL_STUDIO_PORT:-8080}:8080"
+    environment:
+      - LABEL_STUDIO_LOCAL_FILES_SERVING_ENABLED=true
+      - LABEL_STUDIO_LOCAL_FILES_DOCUMENT_ROOT=/label-studio/files
+      - LABEL_STUDIO_USERNAME=${LABEL_STUDIO_USERNAME:-admin@example.com}
+      - LABEL_STUDIO_PASSWORD=${LABEL_STUDIO_PASSWORD:-change_me_please}
+      - ML_TIMEOUT_PREDICT=120
+    volumes:
+      - ./data/ls_data:/label-studio/data
+      - ./data:/label-studio/files:ro
+    networks:
+      - flywheel-net
+
+  ml-backend:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.ml_backend
+    image: scenetext-ml-backend:latest
+    container_name: scenetext-ml-backend
+    restart: unless-stopped
+    ports:
+      - "${ML_BACKEND_PORT:-9090}:9090"
+    environment:
+      - LOG_LEVEL=INFO
+      - WORKERS=1
+      - THREADS=4
+      - PYTHONPATH=/workspace
+      - MODEL_DIR=/workspace/runs/active
+      - LABEL_STUDIO_URL=${LABEL_STUDIO_URL:-http://label-studio:8080}
+      - LABEL_STUDIO_API_KEY=${LABEL_STUDIO_API_KEY:-}
+      - LOCAL_FILES_ROOT=/label-studio/files
+      - YOLO_MODEL_PATH=${YOLO_MODEL_PATH:-/workspace/runs/active/yolo_best.pt}
+      - PPOCR_REC_MODEL_NAME=${PPOCR_REC_MODEL_NAME:-PP-OCRv5_mobile_rec}
+      - PPOCR_REC_MODEL_DIR=${PPOCR_REC_MODEL_DIR:-}
+      - ACTIVE_MODEL_META=${ACTIVE_MODEL_META:-/workspace/runs/active_model.json}
+      - DEVICE=${DEVICE:-cpu}
+      - YOLO_CONF=${YOLO_CONF:-0.25}
+      - YOLO_IOU=${YOLO_IOU:-0.45}
+      - YOLO_IMGSZ=${YOLO_IMGSZ:-640}
+      - REC_BATCH_SIZE=${REC_BATCH_SIZE:-8}
+    volumes:
+      - ./src:/workspace/src:ro
+      - ./configs:/workspace/configs:ro
+      - ./labelstudio:/workspace/labelstudio:ro
+      - ./data:/label-studio/files:ro
+      - ./data:/workspace/data:ro
+      - ./runs:/workspace/runs
+    depends_on:
+      - label-studio
+    networks:
+      - flywheel-net
+
+  gradio-user:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.gradio
+    image: scenetext-gradio:latest
+    container_name: scenetext-gradio-user
+    restart: unless-stopped
+    command: ["python3", "app/user_app.py"]
+    ports:
+      - "${GRADIO_USER_PORT:-7860}:7860"
+    environment:
+      - PYTHONPATH=/workspace
+      - GRADIO_SERVER_NAME=0.0.0.0
+      - GRADIO_USER_PORT=7860
+      - NO_PROXY=127.0.0.1,localhost,label-studio
+      - LABEL_STUDIO_URL=${LABEL_STUDIO_URL:-http://label-studio:8080}
+      - LABEL_STUDIO_API_KEY=${LABEL_STUDIO_API_KEY:-}
+      - DEVICE=${DEVICE:-cpu}
+      - YOLO_CONF=${YOLO_CONF:-0.25}
+      - YOLO_IOU=${YOLO_IOU:-0.45}
+      - YOLO_IMGSZ=${YOLO_IMGSZ:-640}
+      - REC_BATCH_SIZE=${REC_BATCH_SIZE:-8}
+    volumes:
+      - ./src:/workspace/src:ro
+      - ./configs:/workspace/configs:ro
+      - ./labelstudio:/workspace/labelstudio:ro
+      - ./app:/workspace/app:ro
+      - ./data:/workspace/data
+      - ./runs:/workspace/runs:ro
+      - ${HOME}/weights:/root/weights:ro
+      - ${HOME}/.paddlex:/root/.paddlex:ro
+    depends_on:
+      - label-studio
+    networks:
+      - flywheel-net
+
+  gradio-admin:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.gradio
+    image: scenetext-gradio:latest
+    container_name: scenetext-gradio-admin
+    restart: unless-stopped
+    command: ["python3", "app/admin_app.py"]
+    ports:
+      - "${GRADIO_ADMIN_PORT:-7862}:7862"
+    environment:
+      - PYTHONPATH=/workspace
+      - GRADIO_SERVER_NAME=0.0.0.0
+      - GRADIO_ADMIN_PORT=7862
+      - NO_PROXY=127.0.0.1,localhost,label-studio
+      - ADMIN_PASSWORD=${ADMIN_PASSWORD:-}
+      - DEVICE=${DEVICE:-cpu}
+    volumes:
+      - ./src:/workspace/src:ro
+      - ./configs:/workspace/configs:ro
+      - ./labelstudio:/workspace/labelstudio:ro
+      - ./app:/workspace/app:ro
+      - ./data:/workspace/data:ro
+      - ./runs:/workspace/runs
+      - ${HOME}/weights:/root/weights:ro
+      - ${HOME}/.paddlex:/root/.paddlex:ro
+    depends_on:
+      - label-studio
+    networks:
+      - flywheel-net
+
+  trainer:
+    profiles: ["train"]
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.trainer
+    image: scenetext-trainer:latest
+    container_name: scenetext-trainer
+    environment:
+      - PYTHONPATH=/workspace
+      - DEVICE=${DEVICE:-cpu}
+    volumes:
+      - .:/workspace
+    working_dir: /workspace
+    networks:
+      - flywheel-net
+
+networks:
+  flywheel-net:
+    name: scenetext-flywheel-net
+    driver: bridge

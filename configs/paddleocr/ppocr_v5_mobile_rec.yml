@@ -1,0 +1,87 @@
+# Minimal override template for PaddleOCR PP-OCRv5_mobile_rec fine-tuning.
+# Merged/patched automatically by src/train/train_ppocr_rec.py when calling
+# third_party/PaddleOCR/tools/train.py. Verify key paths against your cloned
+# PaddleOCR commit (v3.x) before long GPU runs.
+
+Global:
+  debug: false
+  use_gpu: true
+  epoch_num: 15
+  log_smooth_window: 20
+  print_batch_step: 10
+  save_model_dir: ./runs/rec_tmp
+  save_epoch_step: 5
+  eval_batch_step: [0, 200]
+  cal_metric_during_train: true
+  pretrained_model: ""
+  checkpoints: null
+  save_inference_dir: null
+  use_visualdl: false
+  infer_img: null
+  character_dict_path: ./ppocr/utils/dict/ppocrv5_dict.txt
+  max_text_length: 40
+  infer_mode: false
+  use_space_char: true
+  distributed: false
+  save_res_path: ./runs/rec_tmp/predicts.txt
+
+Optimizer:
+  name: Adam
+  beta1: 0.9
+  beta2: 0.999
+  lr:
+    name: Cosine
+    learning_rate: 0.0005
+    warmup_epoch: 1
+  regularizer:
+    name: L2
+    factor: 3.0e-05
+
+Train:
+  dataset:
+    name: SimpleDataSet
+    data_dir: ""
+    label_file_list: []
+    transforms:
+      - DecodeImage:
+          img_mode: BGR
+          channel_first: false
+      - RecAug:
+      - MultiLabelEncode:
+          gtc_encode: NRTRLabelEncode
+      - KeepKeys:
+          keep_keys:
+            - image
+            - label_ctc
+            - label_gtc
+            - length
+            - valid_ratio
+  loader:
+    shuffle: true
+    batch_size_per_card: 32
+    drop_last: false
+    num_workers: 2
+
+Eval:
+  dataset:
+    name: SimpleDataSet
+    data_dir: ""
+    label_file_list: []
+    transforms:
+      - DecodeImage:
+          img_mode: BGR
+          channel_first: false
+      - MultiLabelEncode:
+          gtc_encode: NRTRLabelEncode
+      - KeepKeys:
+          keep_keys:
+            - image
+            - label_ctc
+            - label_gtc
+            - length
+            - valid_ratio
+  loader:
+    shuffle: false
+    drop_last: false
+    batch_size_per_card: 32
+    num_workers: 2

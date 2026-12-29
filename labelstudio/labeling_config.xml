@@ -1,0 +1,28 @@
+<View>
+  <Header value="自然场景路牌店招 OCR 标注：YOLO-OBB 预标注多边形 + PP-OCRv5 预识别文本（请修正框与文字，忽略区域标 ignore 并填 ###）" />
+  <Image name="image" value="$image" zoom="true" zoomControl="true" rotateControl="true" />
+
+  <PolygonLabels name="tag" toName="image" strokeWidth="2" pointSize="small" opacity="0.2">
+    <Label value="horizontal" background="#2ecc71" />
+    <Label value="vertical" background="#3498db" />
+    <Label value="curved" background="#e67e22" />
+    <Label value="ignore" background="#95a5a6" />
+  </PolygonLabels>
+
+  <TextArea name="transcription"
+            toName="image"
+            editable="true"
+            perRegion="true"
+            required="false"
+            maxSubmissions="1"
+            rows="2"
+            placeholder="识别文本（ignore 区域填 ###）" />
+
+  <Choices name="quality" toName="image" choice="multiple" showInline="true">
+    <Choice value="blur" />
+    <Choice value="glare_or_lowlight" />
+    <Choice value="occluded" />
+    <Choice value="curved_hard" />
+    <Choice value="pseudo_label_ok" />
+  </Choices>
+</View>

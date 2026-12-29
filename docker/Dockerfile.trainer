@@ -1,0 +1,35 @@
+FROM python:3.11-slim
+
+ARG USE_CUDA=0
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PIP_NO_CACHE_DIR=1 \
+    PYTHONPATH=/workspace
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    libgl1 \
+    libglib2.0-0 \
+    libgomp1 \
+    libsm6 \
+    libxext6 \
+    libxrender1 \
+    git \
+    curl \
+    unzip \
+    && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /workspace
+
+COPY requirements-trainer.txt /tmp/requirements-trainer.txt
+RUN pip install --upgrade pip && \
+    if [ "$USE_CUDA" = "1" ]; then \
+      pip install torch torchvision --index-url https://download.pytorch.org/whl/cu124 && \
+      pip install paddlepaddle-gpu==3.0.0 -i https://www.paddlepaddle.org.cn/packages/stable/cu126/; \
+    else \
+      pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu && \
+      pip install paddlepaddle==3.0.0 -i https://www.paddlepaddle.org.cn/packages/stable/cpu/; \
+    fi && \
+    pip install -r /tmp/requirements-trainer.txt
+
+CMD ["bash"]

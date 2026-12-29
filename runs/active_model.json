@@ -1,0 +1,11 @@
+{
+  "model_version": "v3-joint-20261228_052807",
+  "family": "evolution",
+  "backend": "ultralytics_pt+paddle_infer",
+  "yolo_model_path": "runs/final_v3/yolo_best.pt",
+  "ppocr_rec_model_name": "PP-OCRv5_mobile_rec",
+  "ppocr_rec_model_dir": "runs/final_v3/ppocr_rec_infer",
+  "dataset_version": "v3",
+  "code_version": "561077443036",
+  "switched_at": "2026-12-28T05:54:48Z"
+}

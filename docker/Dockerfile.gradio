@@ -1,0 +1,35 @@
+FROM python:3.11-slim
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PIP_NO_CACHE_DIR=1 \
+    PYTHONPATH=/workspace \
+    GRADIO_SERVER_NAME=0.0.0.0 \
+    GRADIO_SERVER_PORT=7860
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    libgl1 \
+    libglib2.0-0 \
+    libgomp1 \
+    libsm6 \
+    libxext6 \
+    libxrender1 \
+    fonts-noto-cjk \
+    && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /workspace
+
+COPY requirements-gradio.txt /tmp/requirements-gradio.txt
+RUN pip install --upgrade pip && \
+    pip install --index-url https://download.pytorch.org/whl/cpu torch torchvision && \
+    pip install -r /tmp/requirements-gradio.txt
+
+COPY src /workspace/src
+COPY configs /workspace/configs
+COPY labelstudio /workspace/labelstudio
+COPY app /workspace/app
+
+EXPOSE 7860 7862
+
+# Override CMD per container: app/user_app.py (user) or app/admin_app.py (admin)
+CMD ["python3", "app/user_app.py"]

@@ -1,0 +1,28 @@
+# End-to-end active learning scoring weights (YOLO-OBB + PP-OCRv5_rec)
+# Total uncertainty U(x) in [0, 1]; higher => prioritized for human review in Label Studio.
+weights:
+  det_uncertainty: 0.35      # 1 - p25(yolo_obb_conf)
+  rec_uncertainty: 0.40      # 1 - p25(ppocr_rec_conf)
+  geometry_difficulty: 0.15  # fraction of vertical/curved/extreme-aspect boxes + low-freq length
+  empty_or_anomaly: 0.10     # detected boxes with empty text OR zero-box dense-edge image
+
+pseudo_labeling:
+  enabled: false
+  # Only enable from round >= min_round to reduce confirmation bias
+  min_round: 2
+  max_ratio_of_round_budget: 0.20
+  min_det_conf: 0.85
+  min_rec_conf: 0.95
+  spot_check_fraction: 0.10
+
+diversity:
+  enabled: true
+  # Hamming distance threshold on 64-bit average hash to skip near-duplicate shots
+  phash_hamming_threshold: 6
+  max_per_cluster: 1
+
+scoring:
+  # When no boxes are detected on an image, fall back to edge-density proxy
+  zero_box_base_score: 0.55
+  extreme_aspect_ratio: 6.0
+  min_box_conf_for_rec: 0.15

@@ -1,0 +1,89 @@
+project:
+  name: "scene-text-flywheel-scheme-b"
+  seed: 42
+  repo_root: "."
+  # Disk guardrail (in GB) reported by ingestion/export checks
+  disk_budget_gb: 6.0
+
+paths:
+  raw_dir: "data/raw"
+  manifests_dir: "data/manifests"
+  exports_dir: "data/exports"
+  crops_dir: "data/crops"
+  runs_dir: "runs"
+  reports_dir: "reports"
+  canonical_all: "data/manifests/canonical_all.jsonl"
+  eval_frozen: "data/manifests/eval_frozen.jsonl"
+  eval_frozen_sha256: "data/manifests/eval_frozen.sha256"
+  cold_start_pool: "data/manifests/pool_cold_start.jsonl"
+  reflow_pool: "data/manifests/pool_reflow.jsonl"
+  active_model_meta: "runs/active_model.json"
+
+split:
+  # Stratified held-out frozen test size per domain (capped automatically if domain is small)
+  eval_ratio_per_domain: 0.2
+  eval_max_per_domain: 200
+  eval_min_per_domain: 10
+  # Default cold-start domain(s) and count (remaining go to simulated reflow pool)
+  cold_start_domains: ["icdar2015", "rctw17", "synthetic_clean"]
+  cold_start_size: 300
+  # Compact 3+ round budgets (override via CLI for larger datasets)
+  round_budgets: [200, 250, 250]
+
+canonical_labels:
+  # Stored inside Label Studio PolygonLabels; YOLO-OBB defaults to single class 'text'
+  ls_labels: ["horizontal", "vertical", "curved", "ignore"]
+  ignore_token: "###"
+  vertical_aspect_ratio: 1.5
+  curved_min_points: 6
+  yolo_single_class: true
+  yolo_class_names: ["text"]
+
+models:
+  yolo:
+    base_weights: "yolo11n-obb.pt"
+    imgsz: 640
+    epochs: 30
+    batch: 8
+    lr0: 0.002
+    workers: 2
+    device: "0"
+    patience: 10
+    amp: true
+  ppocr_rec:
+    model_name: "PP-OCRv5_mobile_rec"
+    # Official cloned PaddleOCR repo for real fine-tuning
+    paddleocr_repo_dir: "third_party/PaddleOCR"
+    config_template: "third_party/PaddleOCR/configs/rec/PP-OCRv5/PP-OCRv5_mobile_rec.yml"
+    pretrained_model: "runs/pretrain/PP-OCRv5_mobile_rec_pretrained"
+    character_dict_path: "./ppocr/utils/dict/ppocrv5_dict.txt"
+    epochs: 15
+    batch_size: 16
+    use_gpu: true
+    device: "gpu:0"
+    max_text_length: 38
+    rec_width: 320
+
+inference:
+  device: "cpu"
+  yolo_conf: 0.25
+  yolo_iou: 0.45
+  yolo_imgsz: 640
+  rec_batch_size: 8
+  crop_padding_ratio: 0.05
+  auto_rotate_vertical: true
+  vertical_hw_ratio: 1.5
+
+label_studio:
+  url: "http://localhost:8080"
+  local_files_root: "/label-studio/files"
+  local_files_prefix: "/data/local-files/?d="
+  labeling_config_path: "labelstudio/labeling_config.xml"
+  project_title: "SceneText-Flywheel-SchemeB"
+  ml_backend_url: "http://ml-backend:9090"
+
+eval:
+  iou_threshold: 0.5
+  case_sensitive: false
+  strip_whitespace: true
+  normalize_fullwidth: true
