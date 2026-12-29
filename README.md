@@ -1,4 +1,4 @@
-# 方案 B：自然场景路牌店招数据闭环（YOLO-OBB + PP-OCRv5 + Label Studio）
+# 自然场景路牌店招数据闭环（YOLO-OBB + PP-OCRv5 + Label Studio）
 
 面向自然场景文字识别与理解的数据飞轮工程脚手架，基于 **Docker** 部署 **Label Studio + ML Backend**，采用 **YOLO-OBB（旋转框检测/标注）→ 透视矫正裁剪 → PP-OCRv5_mobile_rec（文字识别）** 端到端链路，支持 **冷启动 → 主动学习回流 → 预标注校对 → 增量微调 → 冻结评测集回归** 至少 3 轮可度量、可复现进化。
 
